@@ -31,6 +31,7 @@ const css = `
 
 function shell() { const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); const g = document.createElement('div'); g.id = 'gate'; document.body.appendChild(g); return g; }
 let gate = null;
+const install = `<p style="text-align:center;margin:16px 0 0"><button type="button" class="link" data-pwa-install hidden>Install Therm-De as an app</button></p>`;
 const head = `<h1><span class="logo">T</span>Therm-De</h1><p class="sub">Thermal and mechanical design, analysis and simulation</p>`;
 
 function showLogin(tab = 'in', note = '') {
@@ -40,7 +41,7 @@ function showLogin(tab = 'in', note = '') {
     : `<form id="fUp"><label>Full name</label><input name="name" required maxlength="120"><label>Institution / company</label><input name="affiliation" maxlength="200"><label>What will you use Therm-De for?</label><textarea name="purpose" maxlength="500"></textarea>
        <label>E-mail</label><input name="email" type="email" autocomplete="username" required><label>Password (at least 8 characters)</label><input name="password" type="password" minlength="8" autocomplete="new-password" required><label>Repeat the password</label><input name="password2" type="password" minlength="8" autocomplete="new-password" required>
        <button class="go">Register</button><p class="muted" style="font-size:12.5px;color:#5f6b7a;margin:10px 0 0">Access is granted by the administrator after review. You can sign in to check the status of your request.</p></form>`}
-  ${note ? `<div class="msg ${note.startsWith('✓') ? 'ok' : 'err'}">${esc(note)}</div>` : ''}<div id="gMsg"></div></div>`;
+  ${note ? `<div class="msg ${note.startsWith('✓') ? 'ok' : 'err'}">${esc(note)}</div>` : ''}<div id="gMsg"></div>${install}</div>`;
   gate.querySelectorAll('[data-t]').forEach((b) => (b.onclick = () => showLogin(b.dataset.t)));
   const say = (m, ok = false) => { gate.querySelector('#gMsg').innerHTML = `<div class="msg ${ok ? 'ok' : 'err'}">${esc(m)}</div>`; };
   const fIn = gate.querySelector('#fIn'), fUp = gate.querySelector('#fUp');
@@ -60,12 +61,17 @@ function showPending() {
     <button class="go" id="gChk">Check again</button><p style="text-align:center;margin:14px 0 0"><button class="link" id="gOut">Sign out</button></p></div>`;
   gate.querySelector('#gChk').onclick = () => start(); gate.querySelector('#gOut').onclick = signOut;
 }
+function showOffline(text) {
+  gate.style.display = 'flex';
+  gate.innerHTML = `<div class="card">${head}<div class="msg err">${esc(text)}</div><button class="go" id="gRe">Try again</button><p style="text-align:center;margin:14px 0 0"><button class="link" id="gOut">Sign out</button></p></div>`;
+  gate.querySelector('#gRe').onclick = () => location.reload(); gate.querySelector('#gOut').onclick = signOut;
+}
 function signOut() { store.set('token', null); store.set('user', null); location.reload(); }
 
 async function openApp() {
   gate.innerHTML = `<div class="card">${head}<p>Loading Therm-De…</p></div>`;
   try { await import(`${FN}/app/${encodeURIComponent(store.get('token'))}/js/main.js`); }
-  catch (e) { store.set('token', null); return showLogin('in', 'Could not load the application. Please sign in again.'); }
+  catch (e) { return showOffline('Therm-De could not be loaded. Check the connection and try again; if it keeps failing, sign out and sign in again.'); }
   gate.style.display = 'none'; accountMenu();
 }
 async function start() {
@@ -74,14 +80,15 @@ async function start() {
   try { const s = await api('/me'); if (s.token) store.set('token', s.token); store.set('user', JSON.stringify({ name: s.name, email: s.email, admin: s.admin }));
     if (s.status === 'approved') return openApp(); if (s.status === 'pending') return showPending();
     store.set('token', null); return showLogin('in', 'Access to Therm-De was not approved for this account.'); }
-  catch (e) { store.set('token', null); return showLogin('in', e.status === 401 ? 'Your session ended. Please sign in again.' : 'The sign-in service could not be reached. Check the connection and reload.'); }
+  catch (e) { if (e.status !== 401) return showOffline('Therm-De needs an internet connection to open, because your access is checked each time. You are still signed in.');
+    store.set('token', null); return showLogin('in', 'Your session ended. Please sign in again.'); }
 }
 
 // ---------------------------------------------------------------- account menu and administrator panel
 function accountMenu() {
   const u = JSON.parse(store.get('user') || '{}'), tb = document.querySelector('header .tb') || document.body;
   const box = document.createElement('span'); box.id = 'acct';
-  box.innerHTML = `<span class="sep"></span>${u.admin ? '<button id="aUsers" title="Approve or manage registrations">Users<span class="badge" id="aBadge" hidden></span></button>' : ''}<button id="aPw" title="Change your password">Password</button><button id="aOut" title="${esc(u.email || '')}">Sign out</button>`;
+  box.innerHTML = `<span class="sep"></span><button type="button" data-pwa-install hidden title="Install Therm-De on this computer or phone">Install app</button>${u.admin ? '<button id="aUsers" title="Approve or manage registrations">Users<span class="badge" id="aBadge" hidden></span></button>' : ''}<button id="aPw" title="Change your password">Password</button><button id="aOut" title="${esc(u.email || '')}">Sign out</button>`;
   tb.appendChild(box);
   box.querySelector('#aOut').onclick = signOut; box.querySelector('#aPw').onclick = changePassword;
   if (u.admin) { box.querySelector('#aUsers').onclick = adminPanel; refreshBadge(); setInterval(refreshBadge, 120000); }
