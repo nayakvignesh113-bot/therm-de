@@ -79,3 +79,13 @@ input[type=range]{width:100%}
 
 .bcl{position:absolute;display:none;transform:translate(10px,-130%);background:rgba(255,255,255,.94);border:1.5px solid;border-radius:5px;padding:1px 7px;font-size:12px;font-weight:600;pointer-events:none;white-space:nowrap}
 #secPanel{position:absolute;left:14px;top:14px;background:rgba(255,255,255,.95);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;display:none;min-width:250px}#secPanel.on{display:block}#secPanel input[type=range]{width:100%}
+
+/* phones: model on top, panel below, toolbars scroll sideways */
+@media (max-width:700px){
+  #top{flex-wrap:nowrap;overflow-x:auto;gap:8px;padding:calc(6px + env(safe-area-inset-top)) 8px 6px}#top>*,#top .tb>*{flex:none}#top .tb,#top .tb.right{flex-wrap:nowrap;margin-left:0}
+  #steps{overflow-x:auto;padding:0}#steps button{flex:none;padding:9px 11px;white-space:nowrap}
+  main{flex-direction:column}#view{order:1;flex:1 1 50%;min-height:0}
+  #panel{order:2;width:auto;flex:0 0 46%;border-right:0;border-top:1px solid var(--line);padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+  #panel input,#panel select{font-size:16px}#busy .box{min-width:0;width:86vw}
+  .sk-main{flex-direction:column}.sk-tools{width:auto;max-height:38%;border-right:0;border-bottom:1px solid var(--line)}
+}
